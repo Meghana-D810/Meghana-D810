@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EduGenie - Learning Assistant</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+
+<div class="container">
+    <h1>EduGenie 🧞‍♂️</h1>
+    
+    <div class="tabs">
+        <button class="tab-btn active" onclick="switchTab('ask-panel')">Ask a Question</button>
+        <button class="tab-btn" onclick="switchTab('quiz-panel')">Generate Quiz</button>
+        <button class="tab-btn" onclick="switchTab('summary-panel')">Summarize</button>
+    </div>
+
+    <div id="ask-panel" class="panel active">
+        <input type="text" id="question-input" placeholder="e.g., How does photosynthesis work?">
+        <div id="question-error" class="error-msg">Please enter a question.</div>
+        <button class="submit-btn" onclick="handleRequest('ask', 'question-input', 'question')">Ask EduGenie</button>
+    </div>
+
+    <div id="quiz-panel" class="panel">
+        <input type="text" id="topic-input" placeholder="e.g., The Solar System">
+        <div id="topic-error" class="error-msg">Please enter a topic.</div>
+        <button class="submit-btn" onclick="handleRequest('quiz', 'topic-input', 'topic')">Create Quiz</button>
+    </div>
+
+    <div id="summary-panel" class="panel">
+        <textarea id="material-input" rows="6" placeholder="Paste your study notes or article text here..."></textarea>
+        <div id="material-error" class="error-msg">Please paste some material to summarize.</div>
+        <button class="submit-btn" onclick="handleRequest('summary', 'material-input', 'material')">Summarize Notes</button>
+    </div>
+
+    <div id="spinner" class="spinner"></div>
+    <div id="resultCard" class="result-card"></div>
+
+</div>
+
+<script>
+    function switchTab(tabId) {
+        // Hide all panels and remove active states
+        document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        
+        // Show selected panel
+        document.getElementById(tabId).classList.add('active');
+        event.target.classList.add('active');
+        
+        // Clear previous results
+        document.getElementById('resultCard').style.display = 'none';
+        document.getElementById('spinner').style.display = 'none';
+    }
+
+    async function handleRequest(endpoint, inputId, payloadKey) {
+        const inputField = document.getElementById(inputId);
+        const inputValue = inputField.value.trim();
+        const errorMsg = document.getElementById(inputId.split('-')[0] + '-error');
+        const resultCard = document.getElementById('resultCard');
+        const spinner = document.getElementById('spinner');
+        
+        // Validation
+        if (!inputValue) {
+            errorMsg.style.display = 'block';
+            return;
+        }
+        errorMsg.style.display = 'none';
+
+        // UI Prep
+        resultCard.style.display = 'none';
+        spinner.style.display = 'block';
+
+        try {
+            const response = await fetch('/' + endpoint, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ [payloadKey]: inputValue })
+            });
+            
+            const data = await response.json();
+            spinner.style.display = 'none';
+            resultCard.style.display = 'block';
+            
+            if (response.ok) {
+                resultCard.innerText = data.result;
+            } else {
+                resultCard.innerText = 'Error: ' + data.error;
+            }
+        } catch (err) {
+            spinner.style.display = 'none';
+            resultCard.style.display = 'block';
+            resultCard.innerText = 'Failed to connect to EduGenie. Please ensure the server is running.';
+        }
+    }
+</script>
+
+</body>
+</html>
